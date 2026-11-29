@@ -28,7 +28,8 @@ from web.routes import register_public_routes
 
 logger = logging.getLogger("web.server")
 
-ASSET_DOWNLOAD_TIMEOUT = 120
+# Bundle de assets ~435 MB (v5.7.0): 120s era apertado para redes lentas no boot.
+ASSET_DOWNLOAD_TIMEOUT = 300
 
 # painel.html é lido uma vez e servido com o token CSRF injetado.
 _painel_html_cache: str | None = None
@@ -53,14 +54,27 @@ async def _static_file_response(static_dir: str, rel_path: str):
     return web.FileResponse(target)
 
 
+def _assets_need_download(assets_dir):
+    """Checa o marcador de versao do bundle; sem o modulo, cai para diretorio vazio."""
+    try:
+        from scripts.download_assets import needs_download
+        return needs_download(assets_dir)
+    except Exception:
+        vazio = not (os.path.isdir(assets_dir) and os.listdir(assets_dir))
+        return vazio, "sem checagem de versao" if vazio else "atualizado"
+
+
 async def download_assets_if_needed(assets_dir, script_path):
     """Roda o script de download de assets sem bloquear o event loop.
 
-    Retorna True quando o processo termina com sucesso, False em falha/timeout.
+    A decisao usa o marcador de versao do bundle (``needs_download``): assets de uma
+    versao anterior sao rebaixados/mesclados em vez de ficarem congelados.
+    Retorna True quando o processo termina com sucesso (ou nada a fazer), False em falha/timeout.
     """
-    if os.path.isdir(assets_dir) and os.listdir(assets_dir):
+    precisa, motivo = _assets_need_download(assets_dir)
+    if not precisa:
         return True
-    logger.info("Assets da GeniusLib não encontrados. Baixando do GitHub Releases...")
+    logger.info(f"Assets da GeniusLib precisam de atualizacao ({motivo}). Baixando do GitHub Releases...")
     try:
         processo = await asyncio.create_subprocess_exec(
             sys.executable,

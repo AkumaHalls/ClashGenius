@@ -3,6 +3,26 @@
 Todas as mudanças notáveis neste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 ---
 
+## [34.9.2] - 2026-11-29
+
+### Adicionado
+- **Backgrounds de CWL por liga** - `cogs/capital_cog.py` passa a usar as artes locais de war map (`assets/leagues/cwl-backgrounds/{bronze..legend}.webp`, GeniusLib 5.7.0) no relatório de CWL. O nome da liga é normalizado (pt-BR/EN, com subdivisão) e o download remoto é dispensado quando o arquivo local existe, com fallback para a URL antiga
+- **tests/test_capital_cwl.py** - mapeamento liga→slug e preferência pelo background local (fallback remoto e ausência de ambos cobertos)
+- **tests/test_download_assets.py / tests/test_server_async.py** - marcador de versão (atual, antigo, ausente) e disparo do script no boot
+
+### Alterado
+- **requirements.txt** - `geniuslib==5.7.0` (TH19, 4600+ assets, 112 tropas, 43 equipamentos, 21 feitiços)
+- **scripts/download_assets.py** - `ASSETS_VERSION = "5.7.0"`, alinhado ao release publicado com digest SHA-256; marcador `.geniuslib-assets-version` faz o script pular o download só quando a versão confere e rebaixar/mesclar quando o bundle está desatualizado (antes um diretório já populado congelava os assets em 5.6.0)
+- **web/server.py** - a checagem no boot passa a usar o marcador de versão (antes bastava o diretório estar populado) e o timeout do download sobe de 120s para 300s para o bundle de ~435 MB
+- **config.py** - `BOT_VERSION` para `34.9.2-GeniusLib-v5.7.0`
+- **static/sw.js** - cache `clashgenius-v34.9.2` (invalida CSS/JS antigos no cliente)
+- **README.md** - versão atual corrigida (estava em 34.8.0) e histórico com 34.9.1/34.9.2
+
+### Corrigido
+- **Vinheta do relatório de CWL** - a sobreposição desenhava a elipse por cima do retângulo e deixava o centro quase transparente, com o war map brilhando atrás dos painéis. Agora a vinheta é radial (alpha 165 no centro, 220 nas bordas)
+
+---
+
 ## [34.9.1] - 2026-11-27
 
 ### Adicionado

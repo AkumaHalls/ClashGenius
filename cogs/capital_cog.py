@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import os
+import unicodedata
 from io import BytesIO
 from typing import Any, Dict, Optional
 
@@ -23,7 +24,7 @@ from geniuslib.raid_analytics import (
     raid_summary,
     total_member_destruction,
 )
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 logger = logging.getLogger("capital_cog")
 
@@ -37,6 +38,42 @@ LEAGUE_COLORS = {
     "Titã": (255, 69, 0),
     "Lenda": (255, 20, 100),
 }
+
+# Slugs publicados em geniuslib/static/assets/leagues/cwl-backgrounds/ (GeniusLib >= 5.7.0)
+CWL_BACKGROUND_SLUGS = {
+    "bronze": "bronze",
+    "prata": "silver",
+    "silver": "silver",
+    "ouro": "gold",
+    "gold": "gold",
+    "cristal": "crystal",
+    "crystal": "crystal",
+    "mestre": "master",
+    "master": "master",
+    "campeao": "champion",
+    "champion": "champion",
+    "tita": "titan",
+    "titan": "titan",
+    "lenda": "legend",
+    "legend": "legend",
+}
+
+
+def _fold_league_name(name: Optional[str]) -> str:
+    normalized = unicodedata.normalize("NFKD", name or "")
+    return "".join(ch for ch in normalized if not unicodedata.combining(ch)).strip().lower()
+
+
+def cwl_background_slug(league_name: Optional[str]) -> Optional[str]:
+    """Mapeia o nome da liga (pt-BR ou EN, com subdivisao) para o slug do background de CWL."""
+    folded = _fold_league_name(league_name)
+    if not folded:
+        return None
+    for key, slug in CWL_BACKGROUND_SLUGS.items():
+        if folded == key or folded.startswith(f"{key} ") or f" {key}" in folded:
+            return slug
+    return None
+
 
 class CapitalCog(commands.Cog, name="Monitoramento da Capital"):
     """Cog para gerenciar a Capital e Gerar Imagens de Resumo no estilo exato do ClashPerk/In-Game."""
@@ -317,6 +354,33 @@ class CapitalCog(commands.Cog, name="Monitoramento da Capital"):
         except Exception as e:
             logger.error(f"Erro fetch_cwl_data: {e}", exc_info=True)
             return {"error": "Erro ao processar dados CWL."}
+
+    def _cwl_background_path(self, league_name: Optional[str]) -> Optional[str]:
+        """Caminho do background local da liga (assets 5.7.0+), se existir."""
+        slug = cwl_background_slug(league_name)
+        if not slug:
+            return None
+        try:
+            assets_dir = coc.get_assets_dir()
+        except Exception:
+            return None
+        path = os.path.join(assets_dir, "leagues", "cwl-backgrounds", f"{slug}.webp")
+        return path if os.path.isfile(path) else None
+
+    def _load_cwl_background(self, league_name: Optional[str], images: Dict[str, Any],
+                             size: tuple) -> Optional[Image.Image]:
+        """Prefere o background local da liga; cai para a imagem remota quando indisponivel."""
+        path = self._cwl_background_path(league_name)
+        if path:
+            try:
+                with Image.open(path) as img:
+                    return ImageOps.fit(img.convert("RGBA"), size, Image.LANCZOS)
+            except Exception as exc:
+                logger.warning(f"CWL background local invalido ({path}): {exc}")
+        remote = images.get("cwl_bg")
+        if remote:
+            return ImageOps.fit(remote.convert("RGBA"), size, Image.LANCZOS)
+        return None
 
     async def _fetch_image(self, session, url):
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -634,17 +698,15 @@ class CapitalCog(commands.Cog, name="Monitoramento da Capital"):
 
         cwl_accent = (80, 200, 255)
 
-        # --- BACKGROUND: War Arena Scenery com vinheta escura ---
-        cwl_bg = images.get('cwl_bg')
+        # --- BACKGROUND: war map da liga (local, fallback remoto) com vinheta escura ---
+        cwl_bg = self._load_cwl_background(data.get('league_name'), images, (W, H))
         if cwl_bg:
-            cwl_bg = cwl_bg.resize((W, H), Image.LANCZOS)
-            if cwl_bg.mode != 'RGBA':
-                cwl_bg = cwl_bg.convert('RGBA')
             base.paste(cwl_bg, (0, 0), cwl_bg)
+            # Vinheta real: centro mais claro que as bordas, sem competir com os paineis.
+            mask = Image.radial_gradient('L').resize((W, H), Image.BILINEAR)
+            alpha = mask.point(lambda v: 165 + v * 55 // 255)
             overlay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-            dov = ImageDraw.Draw(overlay)
-            dov.rectangle([0, 0, W, H], fill=(0, 0, 0, 210))
-            dov.ellipse([-W//4, -H//6, W+W//4, H+H//6], fill=(0, 0, 0, 60))
+            overlay.putalpha(alpha)
             base = Image.alpha_composite(base, overlay)
         else:
             self._draw_gradient_bg(draw, W, H, (6, 8, 28), (14, 16, 40))
@@ -863,9 +925,12 @@ class CapitalCog(commands.Cog, name="Monitoramento da Capital"):
             logger.warning(f"CWL report not sent: {data['error']}")
             return data["error"]
 
+        # Background local da liga dispensa o download remoto (fallback continua no gerador).
+        has_local_bg = self._cwl_background_path(data.get('league_name')) is not None
+
         async with aiohttp.ClientSession() as session:
             tasks_list = [
-                self._fetch_image(session, self.assets['cwl_bg']),
+                asyncio.sleep(0, result=None) if has_local_bg else self._fetch_image(session, self.assets['cwl_bg']),
                 self._fetch_image(session, self.assets['medal']),
                 self._fetch_image(session, self.assets['trophy']),
                 self._fetch_image(session, self.assets['xp']),

@@ -131,7 +131,7 @@ def test_fetch_expected_sha256_sends_token_when_env_set(monkeypatch):
 
     monkeypatch.setattr(da.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.setenv("GITHUB_TOKEN", "ghp_example")
-    da._fetch_expected_sha256("5.6.0")
+    da._fetch_expected_sha256("5.7.0")
 
     assert captured["headers"].get("Authorization") == "Bearer ghp_example"
 
@@ -145,7 +145,7 @@ def test_fetch_expected_sha256_without_token_has_no_auth_header(monkeypatch):
 
     monkeypatch.setattr(da.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    da._fetch_expected_sha256("5.6.0")
+    da._fetch_expected_sha256("5.7.0")
 
     assert "Authorization" not in captured["headers"]
 
@@ -158,4 +158,51 @@ def test_requirements_pins_geniuslib():
         spec = line.split("#", 1)[0].strip()
         if spec:
             parsed.append(spec)
-    assert "geniuslib==5.6.0" in parsed
+    assert "geniuslib==5.7.0" in parsed
+
+
+def test_assets_version_acompanha_pin_da_geniuslib():
+    """ASSETS_VERSION e o pin de requirements.txt nao podem divergir."""
+    req = (_REPO_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert f"geniuslib=={da.ASSETS_VERSION}" in req
+
+
+def testneeds_download_dir_ausente(tmp_path):
+    precisa, motivo = da.needs_download(str(tmp_path / "assets"), "5.7.0")
+    assert precisa is True
+    assert motivo == "ausente"
+
+
+def testneeds_download_versao_atual_pula(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "troops").mkdir()
+    da._write_marker(str(assets), "5.7.0")
+
+    precisa, motivo = da.needs_download(str(assets), "5.7.0")
+
+    assert precisa is False
+    assert motivo == "atualizado"
+
+
+def testneeds_download_versao_antiga_atualiza(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "troops").mkdir()
+    da._write_marker(str(assets), "5.6.0")
+
+    precisa, motivo = da.needs_download(str(assets), "5.7.0")
+
+    assert precisa is True
+    assert "5.6.0" in motivo
+
+
+def testneeds_download_sem_marcador_atualiza(tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    (assets / "troops").mkdir()
+
+    precisa, motivo = da.needs_download(str(assets), "5.7.0")
+
+    assert precisa is True
+    assert "marcador" in motivo

@@ -1,6 +1,6 @@
 ﻿# ClashGenius — O Gênio das Guerras
 
-![Versao](https://img.shields.io/badge/versao-34.8.0--GeniusLib--v5.6.0-182c61?style=flat-square&logo=python)
+![Versao](https://img.shields.io/badge/versao-34.9.2--GeniusLib--v5.7.0-182c61?style=flat-square&logo=python)
 ![Status](https://img.shields.io/badge/Status-Operacional-16a34a?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-2563eb?logo=python&style=flat-square)
 ![Hospedagem](https://img.shields.io/badge/hospedagem-render.com-0ea5e9?style=flat-square&logo=render)
@@ -285,7 +285,7 @@ Na aba **Ações** do painel admin, o botão **📋 Enviar Changelog para Discor
 | Pacote | Versão | Finalidade |
 |--------|--------|------------|
 | `discord.py` | 2.5.2 | Framework do bot Discord |
-| `geniuslib` | v5.6.0 | Wrapper async da API CoC (models, analytics, formatters, upgrade tracker, exporter, comparer, battlelog, middleware) |
+| `geniuslib` | v5.7.0 | Wrapper async da API CoC (models, analytics, formatters, upgrade tracker, exporter, comparer, battlelog, middleware) |
 | `python-dotenv` | latest | Variáveis de ambiente |
 | `aiohttp` | latest | Servidor web + HTTP client |
 | `pytz` | latest | Timezone |
@@ -323,7 +323,7 @@ pip install -r requirements.txt
 
 ```bash
 pip install -r dev-requirements.txt
-pytest          # suíte de testes (124 testes)
+pytest          # suíte completa de testes
 ruff check .    # gate de higiene (E9, F, I)
 ```
 
@@ -458,8 +458,10 @@ ClashGenius/
 
 Consulte [CHANGELOG.md](CHANGELOG.md) para o histórico completo de versões.
 
-### Versão Atual: 34.8.0-GeniusLib-v5.6.0
+### Versão Atual: 34.9.2-GeniusLib-v5.7.0
 
+- **v34.9.2** - `geniuslib` 5.7.0 (TH19, 4600+ assets) e backgrounds de CWL locais por liga no relatório de guerras
+- **v34.9.1** - Abas de evento ocultas fora de atividade e pontuação dos Jogos do Clã corrigida
 - **v34.8.0** — Auditoria de segurança/estabilidade: 7 bloqueadores e ~30 bugs corrigidos, suíte de 124 testes + CI e `geniuslib` 5.6.0
 - **v34.7.1** — Fix: Absolver/Condenar agora persiste corretamente — pares julgados são filtrados na regeneração do dossier XAI
 - **v34.7.0** — Removido auto-treino com pseudo-labels, min-evidence obrigatório, risk labels granulares, loading spinner e badge ML/HEURÍSTICA no radar
@@ -500,5 +502,5 @@ Uso Privado — Todos os direitos reservados. Sem autorização expressa do auto
 
 <p align="center">
   <sub>Feito com dedicação por +Constantine+ e a comunidade</sub><br>
-  <sub>ClashGenius v34.8.0-GeniusLib-v5.6.0</sub>
+  <sub>ClashGenius v34.9.2-GeniusLib-v5.7.0</sub>
 </p>
