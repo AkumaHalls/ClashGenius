@@ -144,3 +144,43 @@ async def test_download_assets_falha_retorna_false_sem_explodir(tmp_path):
         download_assets_if_needed(str(assets_dir), str(script)), timeout=10
     )
     assert ok is False
+
+
+async def test_download_assets_pula_quando_marcador_confere(tmp_path):
+    from scripts.download_assets import ASSETS_VERSION, _write_marker
+    from web.server import download_assets_if_needed
+
+    marca = tmp_path / "rodou.txt"
+    script = tmp_path / "marca.py"
+    script.write_text(f"open(r'{marca}', 'w').write('x')\n", encoding="utf-8")
+    assets_dir = tmp_path / "assets"
+    assets_dir.mkdir()
+    (assets_dir / "troops").mkdir()
+    _write_marker(str(assets_dir), ASSETS_VERSION)
+
+    ok = await asyncio.wait_for(
+        download_assets_if_needed(str(assets_dir), str(script)), timeout=10
+    )
+
+    assert ok is True
+    assert not marca.exists(), "script nao deveria rodar com assets na versao atual"
+
+
+async def test_download_assets_versao_antiga_dispara_script(tmp_path):
+    from scripts.download_assets import _write_marker
+    from web.server import download_assets_if_needed
+
+    marca = tmp_path / "rodou.txt"
+    script = tmp_path / "marca.py"
+    script.write_text(f"open(r'{marca}', 'w').write('x')\n", encoding="utf-8")
+    assets_dir = tmp_path / "assets"
+    assets_dir.mkdir()
+    (assets_dir / "troops").mkdir()
+    _write_marker(str(assets_dir), "0.0.1")
+
+    ok = await asyncio.wait_for(
+        download_assets_if_needed(str(assets_dir), str(script)), timeout=10
+    )
+
+    assert ok is True
+    assert marca.exists(), "bundle antigo precisa ser rebaixado/mesclado"

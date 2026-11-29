@@ -16,11 +16,12 @@ from pathlib import Path
 from typing import List, Optional
 from urllib.parse import urlsplit
 
-# FIX-19b/FIX-19c: alinhado a geniuslib==5.6.0 (pin em requirements.txt).
-# Verificado em 2026-10-08: HEAD
-#   https://github.com/AkumaHalls/GeniusLib/releases/download/v5.6.0/geniuslib-assets-5.6.0.tar.gz
-# -> HTTP 200 (387676665 bytes) e a API de releases publica digest sha256 do asset.
-ASSETS_VERSION = "5.6.0"
+# FIX-19b/FIX-19c: alinhado a geniuslib==5.7.0 (pin em requirements.txt).
+# Verificado em 2026-11-29: asset publicado no release v5.7.0
+#   https://github.com/AkumaHalls/GeniusLib/releases/download/v5.7.0/geniuslib-assets-5.7.0.tar.gz
+# -> HTTP 200 (455.776.000 bytes aprox.) e a API publica o digest
+#    sha256:86eb3c9b0628030464eb09e36a65635def8a56dbcd9c2da3a3053eecb0ce0035
+ASSETS_VERSION = "5.7.0"
 REPO = "AkumaHalls/GeniusLib"
 GITHUB_URL = f"https://github.com/{REPO}/releases/download/v{ASSETS_VERSION}/geniuslib-assets-{ASSETS_VERSION}.tar.gz"
 RELEASE_API = f"https://api.github.com/repos/{REPO}/releases/tags/v{ASSETS_VERSION}"
@@ -132,6 +133,41 @@ def _validate_dest(assets_dir: str) -> str:
     return assets_dir
 
 
+VERSION_MARKER = ".geniuslib-assets-version"
+
+
+def _read_marker(assets_dir: str) -> Optional[str]:
+    try:
+        with open(os.path.join(assets_dir, VERSION_MARKER), encoding="utf-8") as fh:
+            return fh.read().strip() or None
+    except OSError:
+        return None
+
+
+def _write_marker(assets_dir: str, version: str) -> None:
+    try:
+        with open(os.path.join(assets_dir, VERSION_MARKER), "w", encoding="utf-8") as fh:
+            fh.write(version + "\n")
+    except OSError as exc:
+        print(f"Aviso: nao foi possivel gravar o marcador de versao: {exc}")
+
+
+def needs_download(assets_dir: str, version: str = ASSETS_VERSION) -> tuple[bool, str]:
+    """Decide se o bundle precisa ser (re)baixado e devolve o motivo.
+
+    Diretorio vazio -> baixa. Marcador igual a versao -> pula. Marcador antigo ou
+    ausente -> baixa de novo e mescla (assets novos sobrescrevem os antigos).
+    """
+    if not (os.path.isdir(assets_dir) and os.listdir(assets_dir)):
+        return True, "ausente"
+    current = _read_marker(assets_dir)
+    if current == version:
+        return False, "atualizado"
+    if current:
+        return True, f"desatualizado (v{current} -> v{version})"
+    return True, f"sem marcador de versao (alvo v{version})"
+
+
 def _extract_root(assets_dir: str, member_names: List[str]) -> str:
     """Escolhe o diretorio de extracao conforme o layout do tarball.
 
@@ -182,11 +218,12 @@ def main():
 
     assets_dir = _validate_dest(assets_dir)
 
-    if os.path.isdir(assets_dir) and os.listdir(assets_dir):
-        print(f"Assets already present: {assets_dir}")
+    need_download, motivo = needs_download(assets_dir)
+    if not need_download:
+        print(f"Assets ja presentes (v{ASSETS_VERSION}): {assets_dir}")
         return
 
-    print(f"Downloading GeniusLib assets v{ASSETS_VERSION}...")
+    print(f"Downloading GeniusLib assets v{ASSETS_VERSION} ({motivo})...")
     print(f"Target: {assets_dir}")
 
     with tempfile.NamedTemporaryFile(suffix=".tar.gz", delete=False) as tmp:
@@ -202,6 +239,7 @@ def main():
             _extract_safely(tar, extract_root)
         if not os.path.isdir(assets_dir) or not os.listdir(assets_dir):
             raise RuntimeError(f"Extracao concluida mas {assets_dir} continua vazio.")
+        _write_marker(assets_dir, ASSETS_VERSION)
         print(f"Assets extracted successfully ({len(os.listdir(assets_dir))} items)")
     finally:
         os.unlink(tmp_path)
