@@ -432,9 +432,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Normaliza o estado da guerra para comparação: aceita o valor cru da API
+    // ("inWar", "warEnded") e o nome in-game ("In War", "War Ended"), pois o
+    // payload veio de str(enum) em versões antigas do backend (cache de 30s).
+    function normalizeWarStatus(status) {
+        return String(status || '').toLowerCase().replace(/\s+/g, '');
+    }
+
     function eventFlagsFromData({ war, cwl, capital, clanGames }) {
         return {
-            war: !!(war && !war.error && ['preparation', 'inWar'].includes(war.war_data?.status)),
+            war: !!(war && !war.error && ['preparation', 'inwar'].includes(normalizeWarStatus(war.war_data?.status))),
             cwl: !!(cwl && !cwl.error && cwl.status === 'InCwl' && cwl.state !== 'ended'),
             capital: !!(capital && !capital.error && capital.raid && capital.raid.state === 'ongoing'),
             clan_games: !!(clanGames && !clanGames.error && clanGames.active === true),
@@ -655,7 +662,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isModal && predictionSection) {
             const predictionTextEl = container.querySelector('#warPredictionText');
             const predictionTagsEl = container.querySelector('#warPredictionTags');
-            const isEnded = (warData.status || '').toLowerCase() === 'warended';
+            const isEnded = normalizeWarStatus(warData.status) === 'warended';
 
             if (isEnded) {
                 const ourStars = warData.clan_stars ?? 0;
@@ -723,7 +730,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setText(query(`#${prefix}warDetailTimeRemaining`), war.time_remaining);
         const stateEl = query(`#${prefix}warDetailState`);
         setText(stateEl, war.state_description);
-        if(stateEl) stateEl.className = 'war-state ' + (war.status || '').toLowerCase(); 
+        if(stateEl) stateEl.className = 'war-state ' + normalizeWarStatus(war.status);
 
         setText(query(`#${prefix}statsOurClanName`), war.clan_name);
         setText(query(`#${prefix}statsOurStars`), war.clan_stars);

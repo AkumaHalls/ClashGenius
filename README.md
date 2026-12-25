@@ -1,6 +1,6 @@
 ﻿# ClashGenius — O Gênio das Guerras
 
-![Versao](https://img.shields.io/badge/versao-34.9.2--GeniusLib--v5.7.0-182c61?style=flat-square&logo=python)
+![Versao](https://img.shields.io/badge/versao-34.9.3--GeniusLib--v5.7.0-182c61?style=flat-square&logo=python)
 ![Status](https://img.shields.io/badge/Status-Operacional-16a34a?style=flat-square)
 ![Python](https://img.shields.io/badge/python-3.11%2B-2563eb?logo=python&style=flat-square)
 ![Hospedagem](https://img.shields.io/badge/hospedagem-render.com-0ea5e9?style=flat-square&logo=render)
@@ -458,8 +458,9 @@ ClashGenius/
 
 Consulte [CHANGELOG.md](CHANGELOG.md) para o histórico completo de versões.
 
-### Versão Atual: 34.9.2-GeniusLib-v5.7.0
+### Versão Atual: 34.9.3-GeniusLib-v5.7.0
 
+- **v34.9.3** - Correção: aba Guerra aparecia oculta mesmo com guerra em andamento (estado do enum `WarState` comparado contra string crua)
 - **v34.9.2** - `geniuslib` 5.7.0 (TH19, 4600+ assets) e backgrounds de CWL locais por liga no relatório de guerras
 - **v34.9.1** - Abas de evento ocultas fora de atividade e pontuação dos Jogos do Clã corrigida
 - **v34.8.0** — Auditoria de segurança/estabilidade: 7 bloqueadores e ~30 bugs corrigidos, suíte de 124 testes + CI e `geniuslib` 5.6.0
@@ -502,5 +503,5 @@ Uso Privado — Todos os direitos reservados. Sem autorização expressa do auto
 
 <p align="center">
   <sub>Feito com dedicação por +Constantine+ e a comunidade</sub><br>
-  <sub>ClashGenius v34.9.2-GeniusLib-v5.7.0</sub>
+  <sub>ClashGenius v34.9.3-GeniusLib-v5.7.0</sub>
 </p>

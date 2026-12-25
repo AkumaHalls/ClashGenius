@@ -3,6 +3,18 @@
 Todas as mudanças notáveis neste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/).
 ---
 
+## [34.9.3] - 2026-12-24
+
+### Corrigido
+- **Aba Guerra sumia com guerra em andamento** - `ClanWar.state` é o enum `coc.WarState` e o `str()` dele devolve o nome in-game ("In War", "War Ended"), não o valor cru da API ("inWar", "warEnded"). As flags de `/api/events_status` (v34.9.1) e o `war_data.status` do painel comparavam contra strings cruas, nunca batiam e a aba Guerra ficava oculta mesmo em preparação/andamento — junto, a classe CSS do estado (`war-state in war` em vez de `war-state inwar`) e o banner de guerra encerrada. Agora `cogs/web_api_cog.py` compara contra o valor cru do enum via `_raw_state()` e o painel normaliza o estado (`normalizeWarStatus`) antes de esconder abas, montar a classe CSS e decidir o banner
+- **tests/test_events_status.py** - regressão com o enum real da lib: flag `war` em preparação/andamento/encerrada/ausente, isolamento de falha de API entre eventos, `war_data.status` em valor cru e estado recebido como string
+
+### Alterado
+- **static/sw.js** - cache `clashgenius-v34.9.3` (invalida o `scripts.js` antigo no cliente)
+- **config.py** - `BOT_VERSION` para `34.9.3-GeniusLib-v5.7.0`
+
+---
+
 ## [34.9.2] - 2026-11-29
 
 ### Adicionado

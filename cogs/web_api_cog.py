@@ -49,6 +49,22 @@ except ImportError:
 
 logger = logging.getLogger("web_api_cog")
 
+
+def _raw_state(value: Any) -> str:
+    """Valor cru da API para um estado de guerra/CWL/raid.
+
+    ``ClanWar.state`` é o enum ``coc.WarState`` e o ``str()`` dele devolve o
+    nome in-game ("In War", "War Ended"), enquanto o painel (scripts.js) e as
+    flags de ``/api/events_status`` comparam com os valores crus da API
+    ("inWar", "preparation", "warEnded"). Comparar contra ``str(enum)`` fazia a
+    aba Guerra sumir mesmo com guerra em andamento. Valores que já são string
+    (estado de CWL e de raid log) passam direto.
+    """
+    if value is None:
+        return ""
+    return str(getattr(value, "value", value))
+
+
 class WebApiCog(commands.Cog, name="Web API"):
     """Cog para gerenciar toda a lógica de busca de dados para o painel web."""
 
@@ -145,7 +161,7 @@ class WebApiCog(commands.Cog, name="Web API"):
             return {
                 "war_data": {
                     "clan_tag": getattr(our_clan, 'tag', '#?'),
-                    "status": str(getattr(war, 'state', 'unknown')),
+                    "status": _raw_state(getattr(war, 'state', None)) or 'unknown',
                     "state_description": str(getattr(war, 'state', 'unknown')).capitalize(),
                     "clan_name": getattr(our_clan, 'name', 'N/A'),
                     "clan_stars": getattr(our_clan, 'stars', 0),
@@ -223,19 +239,20 @@ class WebApiCog(commands.Cog, name="Web API"):
 
         try:
             war = await self.bot.api_client.get_current_war(self.bot.clan_tag)
-            status["war"] = bool(war) and str(getattr(war, "state", "")) in ("preparation", "inWar")
+            # state é enum WarState: str() daria "In War"; comparar com o valor cru.
+            status["war"] = bool(war) and _raw_state(getattr(war, "state", None)) in ("preparation", "inWar")
         except Exception:
             pass
 
         try:
             group = await self.bot.api_client.get_league_group(self.bot.clan_tag)
-            status["cwl"] = bool(group) and str(getattr(group, "state", "")) in ("preparation", "inWar")
+            status["cwl"] = bool(group) and _raw_state(getattr(group, "state", None)) in ("preparation", "inWar")
         except Exception:
             pass
 
         try:
             raid_log = await self.bot.api_client.get_raid_log(self.bot.clan_tag, limit=1)
-            status["capital"] = bool(raid_log) and str(getattr(raid_log[0], "state", "")) == "ongoing"
+            status["capital"] = bool(raid_log) and _raw_state(getattr(raid_log[0], "state", None)) == "ongoing"
         except Exception:
             pass
 
